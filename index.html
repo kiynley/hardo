@@ -448,6 +448,7 @@ button.eyebox:focus-visible{outline:2px solid #fff;outline-offset:4px}
 .hcell .hc-n{font:700 40px "Barlow Condensed","Arial Narrow",sans-serif;fill:var(--ink)}
 .hcell .hc-of{font-size:22px;fill:var(--muted)}
 .hcell .hc-l{font:600 13px "Barlow",sans-serif;fill:var(--muted)}
+.hcell .hc-b{font:700 12px "Barlow",sans-serif;fill:var(--accent)}
 .hcell.closed .hc-l{fill:var(--accent)}
 .hb-stats{display:grid;gap:8px}
 .hb-st{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
@@ -1532,13 +1533,19 @@ function weekInfo(ws,m){
   const today=todayISO();let t=0,f=0,r=0;
   const days=[...Array(7)].map((_,i)=>{const d=isoAdd(ws,i);const x=m[d]||null;if(x){if(x.k==='T')t++;else if(x.k==='F')f++;else r++}return{d,x,future:d>today,today:d===today}});
   const covered=t+f+Math.min(r,1);
-  return{ws,days,t,f,r,covered,closed:covered>=7&&t>=2};
+  return{ws,days,t,f,r,covered,closed:t>=2};
 }
 function dayStreak(m){
   let d=todayISO();if(!m[d])d=isoAdd(d,-1);
   const used={};let n=0;
   while(m[d]){if(m[d].k==='R'){const wk=weekStart(d);if(used[wk])break;used[wk]=1}n++;d=isoAdd(d,-1)}
   return n;
+}
+function bestStreak(m){
+  const ds=Object.keys(m).sort();if(!ds.length)return 0;
+  let ws=weekStart(ds[0]),end=weekStart(todayISO()),run=0,b=0;
+  while(ws<=end){if(weekInfo(ws,m).closed){run++;b=Math.max(b,run)}else if(ws!==end)run=0;ws=isoAdd(ws,7)}
+  return b;
 }
 function weekStreak(m){
   let ws=weekStart(todayISO());if(!weekInfo(ws,m).closed)ws=isoAdd(ws,-7);
@@ -1559,11 +1566,11 @@ function cellSVG(W){
     else if(s.today)top+=`<circle class="hb-today" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" style="fill:none;stroke:var(--ink)" stroke-width="2" stroke-dasharray="3 3"/>`;
     else top+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" style="fill:var(--muted)" opacity="${s.future?.35:.7}"/>`;
   });
-  return `<svg class="hcell ${W.closed?'closed':''}" viewBox="-8 -8 216 216" role="img" aria-label="Týždeň: ${W.covered} zo 7 dní">
+  return `<svg class="hcell ${W.closed?'closed':''}" viewBox="-8 -8 216 216" role="img" aria-label="Týždeň: ${Math.min(W.t,2)} z 2 tréningov, bonus ${W.f}">
   <defs>${GOO('gooC')}</defs>
   <g filter="url(#gooC)"><circle class="hb-mem" cx="${C}" cy="${C}" r="${R}" style="fill:${W.closed?'var(--accent)':'none'};stroke:var(--accent)" stroke-width="${W.closed?16:9}" ${W.closed?'fill-opacity=".14"':''}/>${goo}</g>${top}${lab}
-  <text x="${C}" y="${C+6}" text-anchor="middle" class="hc-n">${W.covered}<tspan class="hc-of">/7</tspan></text>
-  <text x="${C}" y="${C+26}" text-anchor="middle" class="hc-l">${W.closed?'uzavretý':'dní'}</text></svg>`;
+  <text x="${C}" y="${C+6}" text-anchor="middle" class="hc-n">${Math.min(W.t,2)}<tspan class="hc-of">/2</tspan></text>
+  <text x="${C}" y="${C+26}" text-anchor="middle" class="hc-l">${W.closed?'uzavretý':'tréningy'}</text>${W.f?`<text x="${C}" y="${C+44}" text-anchor="middle" class="hc-b">+${W.f} bonus</text>`:''}</svg>`;
 }
 function chainSVG(m,cur){
   const N=12,ws0=isoAdd(weekStart(todayISO()),-7*(N-1)),G=58,H=124;
@@ -1595,17 +1602,17 @@ function renderHardo(){
   const el=$('#hardoBox');if(!el)return;
   const show=!$('#planPick').hidden;el.hidden=!show;if(!show)return;
   const m=dayKinds(),cur=weekStart(todayISO()),W=weekInfo(hwSel||cur,m);
-  const ds=dayStreak(m),wsN=weekStreak(m);
+  const wsN=weekStreak(m),best=Math.max(wsN,bestStreak(m));
   const sel=hwSel&&hwSel!==cur;
   el.innerHTML=`<div class="hb-top"><div class="hb-cellwrap">${cellSVG(W)}</div>
     <div class="hb-stats">
-      <div class="hb-st"><span class="nico i-streak">${FLAME}</span><b>${ds}</b><span>${ds===1?'deň':ds>=2&&ds<=4?'dni':'dní'} v rade</span></div>
-      <div class="hb-st"><span class="nico i-neuro">${NEURO}</span><b>${wsN}</b><span>${wsN===1?'týždeň':wsN>=2&&wsN<=4?'týždne':'týždňov'} v rade</span></div>
-      <div class="hb-goal"><span><i class="dotT"></i>Tréningy <b>${Math.min(W.t,2)}/2</b></span><span><i class="dotF"></i>Flow <b>${Math.min(W.f+Math.min(W.r,1)+Math.max(0,W.t-2),5)}/5</b></span></div>
+      <div class="hb-st"><span class="nico i-streak">${FLAME}</span><b>${wsN}</b><span>${wsN===1?'týždeň':wsN>=2&&wsN<=4?'týždne':'týždňov'} v rade</span></div>
+      <div class="hb-st"><span class="nico i-neuro">${NEURO}</span><b>${best}</b><span>najdlhšia séria</span></div>
+      <div class="hb-goal"><span><i class="dotT"></i>Tréningy <b>${Math.min(W.t,2)}/2</b>${W.t>2?` (+${W.t-2})`:''}</span><span><i class="dotF"></i>Bonus flow <b>${W.f}</b></span></div>
       <div class="hb-wk">${sel?`Týždeň od ${esc(shortD(W.ws))} · <button class="linkbtn" data-wkreset="1">späť na tento</button>`:'Tento týždeň'}</div>
     </div></div>
     <div class="hb-chainwrap" id="hbChain">${chainSVG(m,cur)}</div>
-    <p class="hb-leg">Uzavretý týždeň = 2 tréningy + flow v ostatné dni (1 oddych ako žolík). Uzavreté týždne za sebou sa spájajú.</p>`;
+    <p class="hb-leg">Týždeň sa uzavrie 2 tréningami. Flow v ostatné dni sú bonus. Uzavreté týždne za sebou sa spájajú do siete.</p>`;
   const ch=$('#hbChain');if(ch&&!hwSel)ch.scrollLeft=ch.scrollWidth;
 }
 {
@@ -1621,7 +1628,7 @@ function treeSVG(){
   const T=[96,158],S2=[270,126],S3=[184,300];
   const link=(a,b,c)=>`M${a[0]} ${a[1]} Q${c[0]} ${c[1]} ${b[0]} ${b[1]}`;
   const L1=link(T,S2,[186,118]),L2=link(S2,S3,[246,226]),L3=link(S3,T,[120,250]);
-  const m=dayKinds(),ds=dayStreak(m);
+  const m=dayKinds(),wsN=weekStreak(m);
   return `<svg class="tree" viewBox="0 -34 360 414" role="group" aria-label="Strom zručností">
   <defs>${GOO('gooT')}</defs>
   <g filter="url(#gooT)" style="fill:var(--ink);stroke:var(--ink)">
@@ -1640,7 +1647,7 @@ function treeSVG(){
     <circle cx="${T[0]}" cy="${T[1]-20}" r="9" style="fill:var(--pa)"/><circle cx="${T[0]+18}" cy="${T[1]+11}" r="9" style="fill:var(--pb)"/><circle cx="${T[0]-17}" cy="${T[1]+11}" r="6" style="fill:var(--accent)"/></g>
   <circle cx="${S2[0]}" cy="${S2[1]}" r="3" style="fill:var(--muted)"/><circle cx="${S3[0]}" cy="${S3[1]}" r="3" style="fill:var(--muted)"/>
   <text x="${T[0]}" y="${T[1]-90}" text-anchor="middle" class="t-lab">Tréning</text>
-  <text x="${T[0]}" y="${T[1]-72}" text-anchor="middle" class="t-sub">${ds} ${ds===1?'deň':ds>=2&&ds<=4?'dni':'dní'} v rade</text>
+  <text x="${T[0]}" y="${T[1]-72}" text-anchor="middle" class="t-sub">${wsN} ${wsN===1?'týždeň':wsN>=2&&wsN<=4?'týždne':'týždňov'} v rade</text>
   <g class="t-hit" role="button" tabindex="0" aria-label="Otvoriť Tréning" data-go="1"><circle cx="${T[0]}" cy="${T[1]}" r="70" fill="transparent"/></g>
   </svg>`;
 }
