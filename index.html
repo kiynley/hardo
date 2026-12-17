@@ -1623,9 +1623,8 @@ function treeSVG(){
   const L1=link(T,S2,[186,118]),L2=link(S2,S3,[246,226]),L3=link(S3,T,[120,250]);
   const m=dayKinds(),ds=dayStreak(m);
   return `<svg class="tree" viewBox="0 -34 360 414" role="group" aria-label="Strom zručností">
-  <defs>${GOO('gooT')}
-  <pattern id="htch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="6" height="6" style="fill:var(--ink)"/><rect width="1.6" height="6" style="fill:var(--bg)" opacity=".35"/></pattern></defs>
-  <g filter="url(#gooT)" style="fill:url(#htch);stroke:url(#htch)">
+  <defs>${GOO('gooT')}</defs>
+  <g filter="url(#gooT)" style="fill:var(--ink);stroke:var(--ink)">
     <path d="${L1}" fill="none" stroke-width="20"/><path d="${L2}" fill="none" stroke-width="20"/><path d="${L3}" fill="none" stroke-width="20"/>
     <circle class="tb tb1" cx="${T[0]}" cy="${T[1]}" r="58"/><circle class="tb tb2" cx="${S2[0]}" cy="${S2[1]}" r="46"/><circle class="tb tb3" cx="${S3[0]}" cy="${S3[1]}" r="46"/>
     <path class="tail" d="M${S2[0]+36} ${S2[1]+10} Q${S2[0]+60} ${S2[1]+14} ${S2[0]+78} ${S2[1]+24}" fill="none" stroke-width="7" stroke-linecap="round"/>
